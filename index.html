@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Xử Lý Đáp Án Chuẩn 2025 - Bản PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .input-error { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+        .input-success { border-color: #22c55e !important; background-color: #f0fdf4 !important; }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans min-h-screen text-slate-800">
+    <!-- Navbar -->
+    <nav class="bg-blue-700 text-white shadow-md p-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <i data-lucide="graduation-cap"></i>
+            <h1 class="text-xl font-bold tracking-wide">EduPro Tool 2025 - Xử Lý Đáp Án (Môn Toán)</h1>
+        </div>
+        <button onclick="clearAllData()" class="flex items-center gap-2 bg-red-600 hover:bg-red-800 px-3 py-1.5 rounded text-sm font-medium transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Xóa tất cả dữ liệu
+        </button>
+    </nav>
+
+    <div class="container mx-auto p-4 flex flex-col lg:flex-row gap-6 mt-4">
+        <!-- CỘT TRÁI: Nhập liệu -->
+        <div class="lg:w-1/3 flex flex-col gap-4">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="font-bold text-lg mb-4 flex items-center gap-2 text-blue-800">
+                    <i data-lucide="clipboard-paste" class="w-5 h-5"></i> Khu Vực Nhập Liệu
+                </h2>
+
+                <!-- MENU TẢI FILE MẪU -->
+                <div class="mb-4 bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                    <h3 class="text-sm font-bold text-indigo-800 mb-2 flex items-center gap-1">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i> Tải Biểu Mẫu Chuẩn Đầu Vào:
+                    </h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="downloadTemplate('matrix')" class="text-xs bg-white border border-indigo-300 text-indigo-700 px-3 py-1.5 rounded hover:bg-indigo-100 transition shadow-sm font-medium flex items-center gap-1">
+                            <i data-lucide="table" class="w-3 h-3"></i> Mẫu Excel Ma Trận
+                        </button>
+                        <button onclick="downloadTemplate('vertical')" class="text-xs bg-white border border-indigo-300 text-indigo-700 px-3 py-1.5 rounded hover:bg-indigo-100 transition shadow-sm font-medium flex items-center gap-1">
+                            <i data-lucide="columns" class="w-3 h-3"></i> Mẫu Excel 2 Cột
+                        </button>
+                        <button onclick="downloadTemplate('text')" class="text-xs bg-white border border-indigo-300 text-indigo-700 px-3 py-1.5 rounded hover:bg-indigo-100 transition shadow-sm font-medium flex items-center gap-1">
+                            <i data-lucide="file-text" class="w-3 h-3"></i> Mẫu Văn Bản (TXT)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <label class="block text-sm font-bold mb-2 text-green-800"><i data-lucide="file-spreadsheet" class="inline w-4 h-4"></i> Upload File Bảng Tổng Hợp (.xlsx, .csv):</label>
+                    <p class="text-xs text-green-700 mb-3 leading-relaxed">
+                        Nhận diện tự động dạng bảng ma trận:<br>
+                        - Dòng 1: Cột STT, các cột sau là <b>Mã Đề</b> (391, 488...).<br>
+                        - Các dòng sau: Cột STT là <b>ex 1</b> (P1), <b>tf 1</b> (P2 - T tự dịch thành D, F dịch thành S), <b>tln 1</b> (P3).
+                    </p>
+                    <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-600 file:text-white hover:file:bg-green-700 cursor-pointer mb-2">
+                    <button onclick="processExcelMatrix()" class="w-full bg-green-600 text-white p-2.5 rounded-lg font-bold hover:bg-green-700 transition flex justify-center items-center gap-2 shadow-md">
+                        Trích Xuất Từ File Excel Tổng Hợp
+                    </button>
+                </div>
+
+                <div class="relative py-2">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-300"></div></div>
+                    <div class="relative flex justify-center"><span class="bg-white px-3 text-sm text-slate-500">HOẶC DÁN THỦ CÔNG TỪNG MÃ</span></div>
+                </div>
+                
+                <div class="mt-2">
+                    <div class="mb-3">
+                        <label class="block text-sm font-semibold mb-1 text-slate-700">1. Nhập Mã Đề:</label>
+                        <input type="text" id="examCode" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-bold text-blue-700" placeholder="VD: 101, 102...">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-sm font-semibold mb-1 text-slate-700">2. Dán Nội Dung Text:</label>
+                        <textarea id="inputText" rows="4" class="w-full p-3 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none" placeholder="1A 2B 3C...&#10;II.1 D S Đ S...&#10;III.1 45"></textarea>
+                    </div>
+                    <button onclick="processText()" class="w-full bg-blue-600 text-white p-2.5 rounded-lg font-bold hover:bg-blue-700 transition flex justify-center items-center gap-2">
+                        Phân Tích Text
+                    </button>
+                </div>
+            </div>
+
+            <!-- Danh sách mã đề -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-1">
+                <h2 class="font-bold text-lg mb-3 flex items-center gap-2 text-slate-800">
+                    <i data-lucide="layers" class="w-5 h-5"></i> Mã Đề Đã Nạp (<span id="codeCount">0</span>)
+                </h2>
+                <div id="loadedCodesList" class="flex flex-col gap-2 max-h-48 overflow-y-auto pr-2">
+                    <div class="text-slate-400 text-sm italic">Chưa có dữ liệu nào...</div>
+                </div>
+                
+                <button onclick="exportData()" class="w-full mt-4 bg-red-600 text-white p-3 rounded-lg font-bold text-lg hover:bg-red-700 transition shadow-lg flex justify-center items-center gap-2 border-b-4 border-red-800 active:border-b-0 active:translate-y-1">
+                    <i data-lucide="download" class="w-6 h-6"></i> XUẤT FILE .XLSX
+                </button>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: Xem trước và chỉnh sửa -->
+        <div class="lg:w-2/3 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-xl flex items-center gap-2 text-blue-800">
+                    <i data-lucide="edit-3" class="w-6 h-6"></i> Xem Trước & Chỉnh Sửa
+                </h2>
+                <div id="previewStatus" class="hidden items-center gap-2 px-3 py-1 rounded-full text-sm font-bold bg-yellow-100 text-yellow-800 border border-yellow-300">
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i> Đang chỉnh sửa Mã: <span id="currentPreviewCode" class="text-blue-600"></span>
+                </div>
+            </div>
+
+            <div id="emptyPreviewState" class="h-96 flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
+                <i data-lucide="mouse-pointer-click" class="w-16 h-16 mb-2 opacity-50"></i>
+                <p>Nạp file Excel tổng hợp để xem trước tại đây.</p>
+                <p class="text-sm mt-2">Dữ liệu được tự động lưu cục bộ (Local Storage).</p>
+            </div>
+
+            <div id="editorArea" class="hidden">
+                <!-- Phần I -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between bg-blue-50 px-3 py-2 rounded-t-lg border border-blue-200 border-b-0">
+                        <h3 class="font-bold text-blue-800">Phần I: Câu hỏi trắc nghiệm (12 câu)</h3>
+                        <span id="p1-progress" class="text-xs font-bold bg-white px-2 py-1 rounded text-blue-600">0/12</span>
+                    </div>
+                    <div class="grid grid-cols-4 md:grid-cols-6 gap-2 p-3 border border-blue-200 rounded-b-lg bg-white" id="grid-p1">
+                        <!-- Gen bằng JS -->
+                    </div>
+                </div>
+
+                <!-- Phần II -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between bg-amber-50 px-3 py-2 rounded-t-lg border border-amber-200 border-b-0">
+                        <h3 class="font-bold text-amber-800">Phần II: Câu trắc nghiệm Đúng/Sai (4 câu)</h3>
+                        <span id="p2-progress" class="text-xs font-bold bg-white px-2 py-1 rounded text-amber-600">0/4</span>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 p-3 border border-amber-200 rounded-b-lg bg-white" id="grid-p2">
+                         <!-- Gen bằng JS -->
+                    </div>
+                </div>
+
+                <!-- Phần III -->
+                <div class="mb-2">
+                    <div class="flex items-center justify-between bg-emerald-50 px-3 py-2 rounded-t-lg border border-emerald-200 border-b-0">
+                        <h3 class="font-bold text-emerald-800">Phần III: Câu trả lời ngắn (6 câu)</h3>
+                        <span id="p3-progress" class="text-xs font-bold bg-white px-2 py-1 rounded text-emerald-600">0/6</span>
+                    </div>
+                    <div class="grid grid-cols-3 md:grid-cols-6 gap-2 p-3 border border-emerald-200 rounded-b-lg bg-white" id="grid-p3">
+                         <!-- Gen bằng JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo góc màn hình -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-xl font-medium transition-opacity duration-300 opacity-0 pointer-events-none flex items-center gap-3 z-50">
+        <i id="toastIcon" data-lucide="check-circle" class="text-green-400"></i>
+        <span id="toastMsg">Thành công!</span>
+    </div>
+
+    <script>
+        // Cấu trúc xuất file chuẩn môn Toán 2025
+        const STRUCT = { p1: 12, p2: 4, p3: 6 };
+        
+        let appData = {}; 
+        let currentCode = "";
+
+        lucide.createIcons();
+
+        window.onload = () => {
+            const saved = localStorage.getItem('eduProData2025');
+            if (saved) {
+                appData = JSON.parse(saved);
+                renderCodeList();
+            }
+            initEditorGrids();
+        };
+
+        function showToast(msg, isError = false) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            document.getElementById('toastIcon').setAttribute('data-lucide', isError ? 'x-circle' : 'check-circle');
+            document.getElementById('toastIcon').className = isError ? 'text-red-400 w-6 h-6' : 'text-green-400 w-6 h-6';
+            lucide.createIcons();
+            t.classList.remove('opacity-0');
+            setTimeout(() => t.classList.add('opacity-0'), 3000);
+        }
+
+        function saveDataLocal() {
+            localStorage.setItem('eduProData2025', JSON.stringify(appData));
+            renderCodeList();
+        }
+
+        function clearAllData() {
+            if(confirm("Bạn có chắc muốn xóa TOÀN BỘ dữ liệu mã đề không?")) {
+                appData = {};
+                currentCode = "";
+                saveDataLocal();
+                document.getElementById('editorArea').classList.add('hidden');
+                document.getElementById('emptyPreviewState').classList.remove('hidden');
+                document.getElementById('previewStatus').classList.add('hidden');
+                showToast("Đã xóa toàn bộ dữ liệu");
+            }
+        }
+
+        function deleteCode(code) {
+            if(confirm(`Xóa dữ liệu mã đề ${code}?`)) {
+                delete appData[code];
+                if(currentCode === code) {
+                    currentCode = "";
+                    document.getElementById('editorArea').classList.add('hidden');
+                    document.getElementById('emptyPreviewState').classList.remove('hidden');
+                    document.getElementById('previewStatus').classList.add('hidden');
+                }
+                saveDataLocal();
+                showToast(`Đã xóa mã đề ${code}`);
+            }
+        }
+
+        // --- CÁC HÀM CHUẨN HÓA ĐÁP ÁN ---
+        function cleanP1(val) { 
+            return val.toUpperCase().replace(/[^ABCD]/g, '').charAt(0); 
+        }
+        function cleanP2(val) { 
+            // Cập nhật: Dịch T -> D (Đúng), F -> S (Sai)
+            let v = val.toUpperCase().replace(/Đ/g, 'D').replace(/T/g, 'D').replace(/F/g, 'S').replace(/[^DS]/g, ''); 
+            return v.substring(0,4); 
+        }
+        function cleanP3(val) { 
+            return val.replace(/,/g, '.').trim(); 
+        }
+
+        // --- ĐỌC FILE BẢNG TỔNG HỢP MỚI ---
+        function processExcelMatrix() {
+            let file = document.getElementById('excelFile').files[0];
+            if(!file) return showToast("Vui lòng chọn file Excel!", true);
+
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                let workbook = XLSX.read(e.target.result, {type: 'binary'});
+                let sheet = workbook.Sheets[workbook.SheetNames[0]];
+                let json = XLSX.utils.sheet_to_json(sheet, {header: 1}); // Trả về mảng 2 chiều
+                
+                if(json.length < 2) return showToast("File không đúng cấu trúc (ít nhất 2 dòng)!", true);
+
+                // 1. Phân tích Header (Dòng 1) để lấy danh sách mã đề
+                let headers = json[0];
+                let codesConfig = []; // Lưu trữ vị trí cột của từng mã đề
+                
+                for(let col = 1; col < headers.length; col++) {
+                    let c = String(headers[col]).trim();
+                    if(c) {
+                        codesConfig.push({ index: col, code: c });
+                        // Khởi tạo data cho mã đề này nếu chưa có
+                        if(!appData[c]) appData[c] = { p1: {}, p2: {}, p3: {} };
+                    }
+                }
+
+                if(codesConfig.length === 0) return showToast("Không tìm thấy mã đề ở dòng tiêu đề!", true);
+
+                // 2. Phân tích các dòng dữ liệu (Dòng 2 trở đi)
+                for(let r = 1; r < json.length; r++) {
+                    let row = json[r];
+                    if(!row || row.length === 0 || !row[0]) continue;
+
+                    let qLabel = String(row[0]).trim().toLowerCase(); // VD: "ex 1", "tf 2", "tln 3"
+                    let qNum = parseInt(qLabel.replace(/\D/g, '')); // Lọc lấy số câu
+                    if(isNaN(qNum)) continue;
+
+                    // Xác định Phần thi
+                    let part = '';
+                    if(qLabel.startsWith('ex')) part = 'p1';
+                    else if(qLabel.startsWith('tf')) part = 'p2';
+                    else if(qLabel.startsWith('tln')) part = 'p3';
+                    else continue;
+
+                    // Duyệt qua từng mã đề để lấy kết quả ở cột tương ứng
+                    codesConfig.forEach(config => {
+                        let cellValue = row[config.index];
+                        if(cellValue !== undefined && cellValue !== null) {
+                            let ans = String(cellValue).trim();
+                            if(ans) {
+                                if(part === 'p1') appData[config.code][part][qNum] = cleanP1(ans);
+                                if(part === 'p2') appData[config.code][part][qNum] = cleanP2(ans); // cleanP2 tự dịch T/F -> D/S
+                                if(part === 'p3') appData[config.code][part][qNum] = cleanP3(ans);
+                            }
+                        }
+                    });
+                }
+                
+                document.getElementById('excelFile').value = '';
+                saveDataLocal();
+                openEditor(codesConfig[0].code); // Hiển thị mã đề đầu tiên
+                showToast(`Đã nạp thành công ${codesConfig.length} mã đề từ Excel!`);
+            };
+            reader.readAsBinaryString(file);
+        }
+
+        // Phân tích Text thủ công (giữ nguyên fallback)
+        function processText() {
+            let code = document.getElementById('examCode').value.trim();
+            let text = document.getElementById('inputText').value;
+            if(!code) return showToast("Vui lòng nhập Mã đề!", true);
+            if(!text) return showToast("Vui lòng nhập nội dung!", true);
+
+            if(!appData[code]) appData[code] = { p1: {}, p2: {}, p3: {} };
+            let d = appData[code];
+
+            // P2
+            let p2Matches = [...text.matchAll(/(?:II|Phần\s*2).*?(?:Câu\s*)?([1-4])\s*[.:\-]?\s*([D|S|Đ|T|F\s,]{4,7})/gi)];
+            if(p2Matches.length === 0) p2Matches = [...text.matchAll(/(?:Câu\s*)?([1-4])\s*[.:\-]?\s*([D|S|Đ|T|F\s,]{4,7})/gi)];
+            p2Matches.forEach(m => d.p2[m[1]] = cleanP2(m[2]));
+
+            // P3
+            let p3Matches = [...text.matchAll(/(?:III|Phần\s*3).*?(?:Câu\s*)?([1-6])\s*[.:\-]?\s*(-?\d+[.,/]?\d*)/gi)];
+            p3Matches.forEach(m => d.p3[m[1]] = cleanP3(m[2]));
+
+            // P1
+            let p1Matches = [...text.matchAll(/(?:Câu\s*)?([1-9]|1[0-2])\s*[.:\-]?\s*([A-D])/gi)];
+            p1Matches.forEach(m => {
+                if(!d.p1[m[1]]) d.p1[m[1]] = cleanP1(m[2]);
+            });
+
+            saveDataLocal();
+            openEditor(code);
+            document.getElementById('inputText').value = '';
+            showToast(`Đã phân tích mã đề ${code}`);
+        }
+
+        // --- GIAO DIỆN EDITOR TRỰC QUAN ---
+        function initEditorGrids() {
+            let p1Html = '', p2Html = '', p3Html = '';
+            for(let i=1; i<=STRUCT.p1; i++) p1Html += `<div class="flex items-center gap-1"><span class="w-6 text-sm font-bold text-slate-500">${i}.</span><input type="text" id="p1_${i}" maxlength="1" class="w-full p-1.5 text-center font-bold uppercase border rounded focus:ring-2 outline-none" onchange="updateVal('p1', ${i}, this.value)"></div>`;
+            for(let i=1; i<=STRUCT.p2; i++) p2Html += `<div class="flex items-center gap-1"><span class="w-6 text-sm font-bold text-slate-500">${i}.</span><input type="text" id="p2_${i}" maxlength="4" class="w-full p-1.5 text-center font-bold uppercase border rounded focus:ring-2 outline-none placeholder:text-slate-300 placeholder:font-normal" placeholder="DSDS" onchange="updateVal('p2', ${i}, this.value)"></div>`;
+            for(let i=1; i<=STRUCT.p3; i++) p3Html += `<div class="flex items-center gap-1"><span class="w-6 text-sm font-bold text-slate-500">${i}.</span><input type="text" id="p3_${i}" class="w-full p-1.5 text-center font-bold border rounded focus:ring-2 outline-none" onchange="updateVal('p3', ${i}, this.value)"></div>`;
+            
+            document.getElementById('grid-p1').innerHTML = p1Html;
+            document.getElementById('grid-p2').innerHTML = p2Html;
+            document.getElementById('grid-p3').innerHTML = p3Html;
+        }
+
+        function updateVal(part, q, val) {
+            if(!currentCode) return;
+            let cleanVal = val;
+            if(part === 'p1') cleanVal = cleanP1(val);
+            if(part === 'p2') cleanVal = cleanP2(val);
+            if(part === 'p3') cleanVal = cleanP3(val);
+
+            document.getElementById(`${part}_${q}`).value = cleanVal;
+            if(cleanVal === "") delete appData[currentCode][part][q];
+            else appData[currentCode][part][q] = cleanVal;
+            
+            saveDataLocal();
+            updateEditorUI();
+        }
+
+        function openEditor(code) {
+            currentCode = code;
+            document.getElementById('emptyPreviewState').classList.add('hidden');
+            document.getElementById('editorArea').classList.remove('hidden');
+            document.getElementById('previewStatus').classList.remove('hidden');
+            document.getElementById('previewStatus').classList.add('flex');
+            document.getElementById('currentPreviewCode').innerText = code;
+            updateEditorUI();
+        }
+
+        function updateEditorUI() {
+            if(!currentCode || !appData[currentCode]) return;
+            let d = appData[currentCode];
+            let countP1 = 0, countP2 = 0, countP3 = 0;
+
+            for(let i=1; i<=STRUCT.p1; i++) {
+                let el = document.getElementById(`p1_${i}`);
+                let v = d.p1[i] || "";
+                el.value = v;
+                el.className = `w-full p-1.5 text-center font-bold uppercase border rounded outline-none transition ${!v ? 'bg-slate-50 border-slate-200' : (v.match(/^[ABCD]$/) ? 'input-success text-green-700' : 'input-error text-red-700')}`;
+                if(v) countP1++;
+            }
+            for(let i=1; i<=STRUCT.p2; i++) {
+                let el = document.getElementById(`p2_${i}`);
+                let v = d.p2[i] || "";
+                el.value = v;
+                el.className = `w-full p-1.5 text-center font-bold uppercase border rounded outline-none transition ${!v ? 'bg-slate-50 border-slate-200' : (v.length===4 && v.match(/^[DS]+$/) ? 'input-success text-green-700' : 'input-error text-red-700')}`;
+                if(v) countP2++;
+            }
+            for(let i=1; i<=STRUCT.p3; i++) {
+                let el = document.getElementById(`p3_${i}`);
+                let v = d.p3[i] || "";
+                el.value = v;
+                el.className = `w-full p-1.5 text-center font-bold border rounded outline-none transition ${!v ? 'bg-slate-50 border-slate-200' : 'input-success text-green-700'}`;
+                if(v) countP3++;
+            }
+
+            document.getElementById('p1-progress').innerText = `${countP1}/${STRUCT.p1}`;
+            document.getElementById('p2-progress').innerText = `${countP2}/${STRUCT.p2}`;
+            document.getElementById('p3-progress').innerText = `${countP3}/${STRUCT.p3}`;
+        }
+
+        function renderCodeList() {
+            const list = document.getElementById('loadedCodesList');
+            const keys = Object.keys(appData);
+            document.getElementById('codeCount').innerText = keys.length;
+            
+            if(keys.length === 0) {
+                list.innerHTML = '<div class="text-slate-400 text-sm italic">Chưa có dữ liệu nào...</div>';
+                return;
+            }
+
+            let html = '';
+            keys.forEach(k => {
+                let d = appData[k];
+                let total = Object.keys(d.p1).length + Object.keys(d.p2).length + Object.keys(d.p3).length;
+                let max = STRUCT.p1 + STRUCT.p2 + STRUCT.p3; // Total standard required questions (12+4+6)
+                let isComplete = total === max;
+                let isCurrent = k === currentCode;
+
+                html += `
+                <div class="flex items-center justify-between p-2.5 rounded-lg border ${isCurrent ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'} transition cursor-pointer" onclick="openEditor('${k}')">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="${isComplete ? 'check-circle-2' : 'alert-circle'}" class="w-5 h-5 ${isComplete ? 'text-green-500' : 'text-amber-500'}"></i>
+                        <div>
+                            <div class="font-bold text-slate-700">Mã: <span class="text-blue-700">${k}</span></div>
+                            <div class="text-xs text-slate-500">Đã nạp: ${total} câu</div>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteCode('${k}')" class="text-red-400 hover:text-red-600 p-1 rounded hover:bg-red-50">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>`;
+            });
+            list.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        // --- XUẤT EXCEL CHUẨN MẪU PDF 2025 ---
+        function exportData() {
+            let codes = Object.keys(appData);
+            if(codes.length === 0) return showToast("Chưa có dữ liệu để xuất!", true);
+
+            let exportRows = [];
+            
+            let header = ["Phần ", "Câu hỏi", ...codes]; 
+            exportRows.push(header);
+
+            for(let i=1; i<=40; i++) {
+                let row = ["I", i];
+                codes.forEach(c => row.push(appData[c].p1[i] || ""));
+                exportRows.push(row);
+            }
+
+            for(let i=1; i<=4; i++) {
+                let row = ["II", i];
+                codes.forEach(c => row.push(appData[c].p2[i] || ""));
+                exportRows.push(row);
+            }
+
+            for(let i=1; i<=6; i++) {
+                let row = ["III", i];
+                codes.forEach(c => row.push(appData[c].p3[i] || ""));
+                exportRows.push(row);
+            }
+
+            let ws = XLSX.utils.aoa_to_sheet(exportRows);
+            let wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+            
+            let dateStr = new Date().toISOString().slice(0,10).replace(/-/g, "");
+            XLSX.writeFile(wb, `DapAn_Toan_2025_${dateStr}.xlsx`);
+            showToast("Xuất file Excel thành công!");
+        }
+
+        // --- TẢI FILE MẪU ĐẦU VÀO ---
+        function downloadTemplate(type) {
+            if (type === 'matrix') {
+                let ws = XLSX.utils.aoa_to_sheet([
+                    ["STT", "Mã đề 101", "Mã đề 102"],
+                    ["ex 1", "A", "B"],
+                    ["ex 2", "B", "C"],
+                    ["ex 3", "C", "D"],
+                    ["tf 1", "TTTF", "FTFT"],
+                    ["tf 2", "DSDS", "DDSS"],
+                    ["tln 1", "45", "-1.5"],
+                    ["tln 2", "1/2", "0"]
+                ]);
+                let wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Mau_Ma_Tran");
+                XLSX.writeFile(wb, "Mau_Excel_Ma_Tran_Dau_Vao.xlsx");
+                showToast("Đã tải Mẫu Excel Ma Trận!");
+            } 
+            else if (type === 'vertical') {
+                let ws = XLSX.utils.aoa_to_sheet([
+                    ["Câu hỏi", "Đáp án"],
+                    ["1", "A"],
+                    ["2", "B"],
+                    ["II.1", "DSDS"],
+                    ["II.2", "TTTF"],
+                    ["III.1", "45"],
+                    ["III.2", "-1,5"]
+                ]);
+                let wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Mau_2_Cot");
+                XLSX.writeFile(wb, "Mau_Excel_2_Cot_Dau_Vao.xlsx");
+                showToast("Đã tải Mẫu Excel 2 Cột!");
+            }
+            else if (type === 'text') {
+                let content = `Phần 1:\n1A 2B 3C 4D 5A 6B 7C 8D 9A 10B 11C 12D\n\nPhần 2:\nII.1 DSDS\nII.2 SSSD\nII.3 DDSS\nII.4 SDSD\n\nPhần 3:\nIII.1 45\nIII.2 -1.5\nIII.3 0\nIII.4 10\nIII.5 2\nIII.6 5`;
+                let blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                let url = URL.createObjectURL(blob);
+                let link = document.createElement("a");
+                link.href = url;
+                link.download = "Mau_Van_Ban_Dau_Vao.txt";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast("Đã tải Mẫu Văn Bản (TXT)!");
+            }
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
